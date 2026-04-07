@@ -1,7 +1,7 @@
 use Test;
 use Timezone::Simple;
 
-plan 18;
+plan 32;
 
 # Check tz-local with TZ override (no /etc access needed)
 {
@@ -66,3 +66,39 @@ my &ny-time = &tz-set.assuming('America/New_York');
 my $assumed-ny = ny-time($dt);
 is $assumed-ny.offset, -18000, '.assuming tz-set sets correct offset';
 is $assumed-ny.hour, 7, '.assuming tz-set adjusts hour';
+
+# Check using tz-fmt.assuming as a DateTime formatter
+my $with-fmt = DateTime.new('2024-01-15T12:00:00Z',
+    formatter => &tz-fmt.assuming('America/New_York'));
+is ~$with-fmt, '2024-01-15 07:00:00 EST', 'tz-fmt.assuming as DateTime formatter';
+
+my $with-fmt-pt = DateTime.new('2024-01-15T12:00:00Z',
+    formatter => &tz-fmt.assuming('America/Los_Angeles'));
+is ~$with-fmt-pt, '2024-01-15 04:00:00 PST', 'tz-fmt.assuming(PT) as DateTime formatter';
+
+# International timezones
+# noon UTC on Jan 15 2024
+is tz-fmt('Asia/Tokyo', $dt), '2024-01-15 21:00:00 JST', 'Tokyo';
+is tz-fmt('Europe/London', $dt), '2024-01-15 12:00:00 GMT', 'London in winter is GMT';
+is tz-fmt('Europe/Berlin', $dt), '2024-01-15 13:00:00 CET', 'Berlin in winter is CET';
+is tz-fmt('Asia/Kolkata', $dt), '2024-01-15 17:30:00 IST', 'Kolkata half-hour offset';
+is tz-fmt('America/Sao_Paulo', $dt), '2024-01-15 09:00:00 -03', 'Sao Paulo';
+
+# International tz-set
+my $tokyo = tz-set('Asia/Tokyo', $dt);
+is $tokyo.offset, 32400, 'Tokyo offset is UTC+9';
+is $tokyo.hour, 21, 'Tokyo hour is 21';
+
+my $kolkata = tz-set('Asia/Kolkata', $dt);
+is $kolkata.offset, 19800, 'Kolkata offset is UTC+5:30';
+is $kolkata.minute, 30, 'Kolkata has 30-minute offset';
+
+# International abbreviations
+is tz-abbr('Asia/Tokyo', at => $dt), 'JST', 'Tokyo abbreviation';
+is tz-abbr('Europe/London', at => DateTime.new('2024-07-15T12:00:00Z')),
+    'BST', 'London in summer is BST';
+
+# International formatter
+my $with-fmt-tokyo = DateTime.new('2024-01-15T12:00:00Z',
+    formatter => &tz-fmt.assuming('Asia/Tokyo'));
+is ~$with-fmt-tokyo, '2024-01-15 21:00:00 JST', 'tz-fmt.assuming(Tokyo) as formatter';

@@ -16,28 +16,38 @@ my $dt = DateTime.now;
 
 # Format a DateTime in a timezone
 say tz-fmt('America/New_York', $dt);               # 2024-01-15 07:00:00 EST
-say tz-fmt('America/Chicago', $dt, fmt => 'time');  # 06:00:00 CST
-say tz-fmt('Asia/Tokyo', $dt, fmt => 'date');       # 2024-01-15
-say tz-fmt('Europe/London', $dt, fmt => 'iso');     # 2024-01-15T12:00:00+00:00
+say tz-fmt('Europe/London', $dt);                   # 2024-01-15 12:00:00 GMT
+say tz-fmt('Asia/Tokyo', $dt);                      # 2024-01-15 21:00:00 JST
+say tz-fmt('America/Sao_Paulo', $dt);               # 2024-01-15 09:00:00 -03
+
+# Different output formats
+say tz-fmt('Europe/Berlin', $dt, fmt => 'time');    # 13:00:00 CET
+say tz-fmt('Asia/Kolkata', $dt, fmt => 'iso');      # 2024-01-15T17:30:00+05:30
 
 # Format a Date in a timezone (no time portion)
 say tz-fmt('America/New_York', Date.today);         # 2024-01-15 EST
 
 # Get a DateTime with the right offset set
-my $ny = tz-set('America/New_York', DateTime.now);
-say $ny.offset;  # -18000 (or -14400 during DST)
+my $berlin = tz-set('Europe/Berlin', $dt);
+say $berlin.offset;  # 3600 (UTC+1)
+say $berlin.hour;    # 13
 
 # Use .assuming to create timezone-specific helpers
 my &et  = &tz-fmt.assuming('America/New_York');
-my &ct  = &tz-fmt.assuming('America/Chicago');
-my &pt  = &tz-fmt.assuming('America/Los_Angeles');
+my &gmt = &tz-fmt.assuming('Europe/London');
+my &cet = &tz-fmt.assuming('Europe/Berlin');
 
-say et($dt);  # 2024-01-15 07:00:00 EST
-say ct($dt);  # 2024-01-15 06:00:00 CST
-say pt($dt);  # 2024-01-15 04:00:00 PST
+say et($dt);   # 2024-01-15 07:00:00 EST
+say gmt($dt);  # 2024-01-15 12:00:00 GMT
+say cet($dt);  # 2024-01-15 13:00:00 CET
 
-my &ny-time = &tz-set.assuming('America/New_York');
-say ny-time($dt).offset;  # -18000
+my &in-berlin = &tz-set.assuming('Europe/Berlin');
+say in-berlin($dt).hour;  # 13
+
+# Use a formatter to control DateTime stringification
+my $formatted = DateTime.new('2024-01-15T12:00:00Z',
+    formatter => &tz-fmt.assuming('America/New_York'));
+say $formatted;  # 2024-01-15 07:00:00 EST
 
 # Get the local timezone name
 say tz-local();  # America/New_York (from /etc/localtime or %ENV<TZ>)
@@ -46,10 +56,13 @@ say tz-local();  # America/New_York (from /etc/localtime or %ENV<TZ>)
 say tz-fmt(tz-local(), $dt);
 
 # Get the offset in seconds
-say tz-offset('America/New_York');  # -18000 (or -14400 during DST)
+say tz-offset('Asia/Kolkata');   # 19800 (UTC+5:30)
+say tz-offset('Europe/Berlin');  # 3600 (UTC+1, CET)
 
 # Get the abbreviation
-say tz-abbr('America/New_York');    # EST (or EDT during DST)
+say tz-abbr('Asia/Tokyo');       # JST
+say tz-abbr('Europe/London',
+    at => DateTime.new('2024-07-15T12:00:00Z'));  # BST
 ```
 
 DESCRIPTION
@@ -109,6 +122,12 @@ Use `.assuming` to create timezone-specific formatters:
 
     my &et = &tz-fmt.assuming('America/New_York');
     say et(DateTime.now);
+
+Pass a curried `tz-fmt` as the `formatter` argument to DateTime:
+
+    my $dt = DateTime.new('2024-01-15T12:00:00Z',
+        formatter => &tz-fmt.assuming('America/New_York'));
+    say $dt;  # 2024-01-15 07:00:00 EST
 
 tz-local(--> Str)
 -----------------
