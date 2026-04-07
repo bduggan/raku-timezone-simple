@@ -1,0 +1,68 @@
+use Test;
+use Timezone::Simple;
+
+plan 18;
+
+# Check tz-local with TZ override (no /etc access needed)
+{
+    temp %*ENV<TZ> = 'Europe/London';
+    is tz-local(), 'Europe/London', 'tz-local respects %ENV<TZ>';
+}
+
+# Check tz-set with DateTime
+my $jan-dt = DateTime.new('2024-01-15T12:00:00Z');
+my $ny = tz-set('America/New_York', $jan-dt);
+is $ny.offset, -18000, 'tz-set sets correct EST offset';
+is $ny.hour, 7, 'tz-set adjusts hour to ET';
+
+# Check tz-set with Date
+my $jan-date = Date.new('2024-01-15');
+my $ny-date = tz-set('America/New_York', $jan-date);
+is $ny-date.offset, -18000, 'tz-set with Date sets correct offset';
+
+# Check tz-set during DST
+my $jul-dt = DateTime.new('2024-07-15T12:00:00Z');
+my $ny-summer = tz-set('America/New_York', $jul-dt);
+is $ny-summer.offset, -14400, 'tz-set sets correct EDT offset in summer';
+
+# Check that we can get offsets for common timezones
+my $et = tz-offset('America/New_York');
+ok $et.defined, 'got offset for America/New_York';
+ok $et == -5 * 3600 || $et == -4 * 3600, "ET offset is -5 or -4 hours (DST): $et";
+
+my $pt = tz-offset('America/Los_Angeles');
+ok $pt.defined, 'got offset for America/Los_Angeles';
+ok $pt == -8 * 3600 || $pt == -7 * 3600, "PT offset is -8 or -7 hours (DST): $pt";
+
+my $dt = DateTime.new('2024-01-15T12:00:00Z');
+
+# Check tz-fmt with DateTime
+my $formatted = tz-fmt('America/New_York', $dt);
+like $formatted, /^ '2024-01-15 07:00:00' /, 'nice format';
+
+my $time-only = tz-fmt('America/New_York', $dt, fmt => 'time');
+like $time-only, /^ '07:00:00' /, 'time format';
+
+# Check tz-fmt with Date
+my $d = Date.new('2024-01-15');
+my $date-formatted = tz-fmt('America/New_York', $d);
+like $date-formatted, /^ '2024-01-14' \s+ 'EST' $/, 'Date omits time portion';
+
+# Check abbreviation
+my $abbr = tz-abbr('America/New_York');
+ok $abbr eq 'EST' || $abbr eq 'EDT', "got abbreviation: $abbr";
+
+my $jan-abbr = tz-abbr('America/New_York', at => DateTime.new('2024-01-15T12:00:00Z'));
+is $jan-abbr, 'EST', 'January abbreviation is EST';
+
+# Check .assuming for tz-fmt
+my &et-fmt = &tz-fmt.assuming('America/New_York');
+my &pt-fmt = &tz-fmt.assuming('America/Los_Angeles');
+like et-fmt($dt), /^ '2024-01-15 07:00:00' \s+ 'EST' $/, '.assuming tz-fmt for ET';
+like pt-fmt($dt), /^ '2024-01-15 04:00:00' \s+ 'PST' $/, '.assuming tz-fmt for PT';
+
+# Check .assuming for tz-set
+my &ny-time = &tz-set.assuming('America/New_York');
+my $assumed-ny = ny-time($dt);
+is $assumed-ny.offset, -18000, '.assuming tz-set sets correct offset';
+is $assumed-ny.hour, 7, '.assuming tz-set adjusts hour';

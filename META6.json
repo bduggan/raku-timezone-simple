@@ -1,0 +1,24 @@
+{
+  "name" : "Timezone::Simple",
+  "authors" : [
+    "Brian Duggan"
+  ],
+  "provides" : {
+    "Timezone::Simple" : "lib/Timezone/Simple.rakumod"
+  },
+  "build-depends" : [ ],
+  "depends" : [
+    "Timezones::ZoneInfo"
+  ],
+  "description" : "Simple timezone formatting using system zoneinfo",
+  "tags" : [
+    "timezone",
+    "date",
+    "time"
+  ],
+  "license" : "MIT",
+  "raku" : "6.*",
+  "version" : "0.0.1",
+  "auth" : "zef:bduggan",
+  "source-url" : "git://github.com/bduggan/raku-timezone-simple.git"
+}

@@ -1,0 +1,14 @@
+use Test;
+use Timezone::Simple;
+
+unless %*ENV<TEST_AUTHOR> {
+    plan 1;
+    skip-rest 'Author tests. Set TEST_AUTHOR to run.';
+    exit;
+}
+
+plan 2;
+
+my $local = tz-local();
+ok $local.defined && $local.chars > 0, "tz-local returns a value: $local";
+like $local, / '/' /, 'tz-local looks like an Olson ID';
